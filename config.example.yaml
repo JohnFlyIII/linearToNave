@@ -1,0 +1,51 @@
+# Linear to Nave Conversion Configuration
+
+# Linear API Key
+# Get your API key from: https://linear.app/settings/api
+linear_api_key: "lin_api_YOUR_KEY_HERE"
+
+# Field mappings from Linear to Nave
+field_mappings:
+  # Required Nave fields
+  id: "ID"
+  name: "Title"
+  due_date: "Due Date"
+  task_url: "https://linear.app/your-org/issue/{ID}"
+
+  # Custom fields - these will be added as additional columns
+  custom_fields:
+    - nave_field: "Team"
+      linear_field: "Team"
+
+    - nave_field: "Labels"
+      linear_field: "Labels"
+      format: "brackets"  # Will format as [value1|value2]
+
+    - nave_field: "Priority"
+      linear_field: "Priority"
+
+    - nave_field: "Assignee"
+      linear_field: "Assignee"
+
+# Blocked date range configuration
+blocked_dates:
+  enabled: false
+
+# Date format settings
+date_format:
+  input: "auto"  # Auto-detect Linear's format
+  output: "%d/%m/%Y"  # Nave requires dd/MM/yyyy
+
+# Filtering options
+filters:
+  # Only include issues with these statuses (empty = all)
+  include_statuses: []
+
+  # Exclude issues with these statuses
+  exclude_statuses: ["Duplicate"]
+
+  # Only include issues created after this date (optional)
+  created_after: ""  # Format: YYYY-MM-DD
+
+  # Only include issues from these teams (empty = all)
+  include_teams: []

@@ -1,0 +1,13 @@
+Id,Name,To do,Development,Code review,Code review (Done),Testing,Testing (Done),Deployment,Done,Blocked Date Range,Due Date,Task URL,Labels,Issue Type,Resolution
+1000,,01/07/2024,04/07/2024,10/07/2024,12/07/2024,14/07/2024,16/07/2024,,,,,https://getnave.com,[Standard],Bug,
+1001,Restrict display access when the limit is reached and redesign devices page,01/07/2024,05/07/2024,07/07/2024,07/07/2024,07/07/2024,08/07/2024,,,[06/07/2024],,https://getnave.com,,Task,
+1002,Set up a local development environment,01/07/2024,05/07/2024,07/07/2024,07/07/2024,07/07/2024,08/07/2024,,,,,https://getnave.com,[Expedite],Task,
+1003,,02/07/2024,02/07/2024,03/07/2024,03/07/2024,03/07/2024,07/07/2024,10/07/2024,,[03/07/2024-04/07/2024 | 06/07/2024-07/07/2024],,https://getnave.com,[Must have],Sub-task,
+1004,Research GDPR,01/06/2024,04/07/2024,08/07/2024,08/07/2024,10/07/2024,12/07/2024,12/07/2024,,,,https://getnave.com,,Task,
+1005,Internet explorer frontend bugs,02/07/2024,05/07/2024,08/07/2024,08/07/2024,10/07/2024,11/07/2024,11/07/2024,11/07/2024,,14/07/2024,https://getnave.com,[Intangible],Task,
+1006,Troubleshoot AS Adventure use case,02/07/2024,06/07/2024,09/07/2024,09/07/2024,10/07/2024,12/07/2024,12/07/2024,12/07/2024,[11/07/2024-12/07/2024],14/07/2024,https://getnave.com,[Product|Bug],Epic,Not reproducible
+1007,Setup Jenkins,03/07/2024,06/07/2024,10/07/2024,10/07/2024,11/07/2024,13/07/2024,13/07/2024,13/07/2024,,10/07/2024,https://getnave.com,[Maintenance|Standard|Env],Task,Done
+1008,Implement trial email flow,03/07/2024,06/07/2024,10/07/2024,10/07/2024,11/07/2024,13/07/2024,14/07/2024,14/07/2024,,07/07/2024,https://getnave.com,[Product|Standard],Task,Not reproducible
+1009,Research generic solution for device caching,04/07/2024,07/07/2024,09/07/2024,10/07/2024,11/07/2024,14/07/2024,15/07/2024,16/07/2024,,,https://getnave.com,[Research|Intangible],Epic,Done
+1010,Adjust website layout for IPAD,04/07/2024,08/07/2024,,,,,,16/07/2024,,,https://getnave.com,,Bug,
+1011,Prepare new infrastructure architecture,05/07/2024,07/07/2024,08/07/2024,10/07/2024,12/07/2024,14/07/2024,15/07/2024,16/07/2024,,,https://getnave.com,,Epic,Done
