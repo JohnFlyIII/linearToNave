@@ -4,6 +4,7 @@
 *.xlsx
 *.json
 output/
+*_log.md
 
 # API keys and secrets
 config.yaml
