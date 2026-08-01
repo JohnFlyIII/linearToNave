@@ -1,197 +1,250 @@
 # Linear to Nave Converter
 
-Convert Linear.app issues to Nave.com format using the Linear GraphQL API. Fetches complete status history for accurate workflow progression and cycle time analysis.
+Export Linear issues and their complete status history to the CSV format used by
+Nave's manual data upload.
 
-## Features
+The converter follows Nave's documented column contract and sample file:
 
-- **True Status History** - Uses Linear API to get actual dates when issues entered each status
-- **Auto-Discovery** - Automatically discovers all workflow statuses from your Linear workspace
-- **Workflow Progression** - Shows real progression through stages for cycle time analysis
-- **Flow Efficiency** - Each status becomes a column for true bottleneck identification
-- **No CSV Export Needed** - Fetches data directly from Linear API
+1. `Id` and `Name`
+2. Sequential workflow-state columns containing `dd/MM/yyyy` entry dates
+3. The mandatory `Blocked Date Range` column
+4. Optional `Due Date` and `Task URL` columns
+5. Custom filter columns (`Team`, `Current Status`, `Labels`, `Priority`, and
+   `Assignee`)
 
-## Why API vs CSV Export?
+See [Nave's data-loading guide](https://getnave.com/blog/loading-data-to-nave/)
+and the checked-in [`getnave.sample.csv`](getnave.sample.csv).
 
-| CSV Export | API Approach |
-|------------|--------------|
-| Only 3 dates (Created, Started, Completed) | Complete status transition history |
-| No status history | Real dates for each status |
-| Must infer progression | Actual workflow progression |
-| Limited data | 63-104x more workflow data |
+## What the converter guarantees
 
-## Installation
+- Fetches all matching Linear issue pages.
+- Cursor-paginates issue history and labels instead of silently truncating them.
+- Keeps GraphQL queries below Linear's complexity ceiling by using small issue
+  pages.
+- Rejects GraphQL partial responses, HTTP failures, repeated cursors, incomplete
+  records, duplicate IDs, and invalid dates.
+- Uses each Linear team's workflow-state type and position to derive Nave's
+  left-to-right workflow order.
+- Merges configured status aliases before reconstructing timelines and omits
+  workflow states that do not occur in the exported issues.
+- Detects incompatible team workflows and requires an explicit order instead of
+  guessing.
+- Preserves the initial state date using the earliest transition's `fromState`.
+- Represents reopened issues using the latest coherent path ending in their
+  current Linear state; source rows are never deleted to make chronology pass.
+- Converts configured blocked states to Nave blocked date ranges.
+- Converts timestamps to a configured business timezone before reducing them to
+  day-level Nave dates.
+- Writes the CSV atomically, so a failed conversion does not replace the previous
+  successful export.
+- Reports new, removed, changed, and unchanged issues relative to the previous
+  CSV at the output path.
+- Enforces Nave's 32 MB manual-upload limit.
 
-1. Clone this repository:
-```bash
-git clone <repo-url>
-cd linearToNave
-```
+## Requirements
 
-2. Install Python dependencies:
-```bash
-pip install -r requirements.txt
-```
+- Python 3.9 or newer
+- A Linear personal API key with access to the issues being exported
 
-3. Get your Linear API key:
-   - Go to https://linear.app/settings/api
-   - Create a new API key
-   - Copy the key (starts with `lin_api_`)
-
-4. Configure your API key:
-```bash
-cp config.example.yaml config.yaml
-# Edit config.yaml and add your API key
-```
-
-## Usage
-
-### Basic Usage
-
-```bash
-python linear_api_to_nave.py output.csv
-```
-
-This will:
-1. Fetch all issues from Linear using the API
-2. Extract complete status history for each issue
-3. Auto-discover all unique statuses in your workspace
-4. Create workflow columns in proper order
-5. Generate a Nave-compatible CSV with true progression data
-
-### Examples
+Install the pinned dependencies:
 
 ```bash
-# Fetch all issues and convert
-python linear_api_to_nave.py nave_output.csv
-
-# Use custom config file
-python linear_api_to_nave.py nave_output.csv --config my-config.yaml
-
-# Filter by team (future feature)
-python linear_api_to_nave.py nave_output.csv --team "Client Applications"
+python -m pip install -r requirements.txt
 ```
-
-## Output Format
-
-The converter creates a Nave-compatible CSV with:
-
-### Required Columns
-- **Id** - Issue identifier (e.g., "AGE-123")
-- **Name** - Issue title
-
-### Workflow Columns (Auto-Discovered)
-One column per status in your Linear workspace, ordered by workflow progression:
-- Backlog, Todo, Ready to Groom
-- Selected for Development
-- In Progress, In Progress - Done
-- In Review, Verification
-- Done, Canceled, Removed
-
-Each column contains the date (dd/MM/yyyy) when the issue entered that status.
-
-### Additional Columns
-- **Blocked Date Range** - Date ranges when blocked (if configured)
-- **Due Date** - Issue due date
-- **Task URL** - Link to Linear issue
-- **Team** - Linear team name
-- **Current Status** - Current Linear status
-- **Labels** - Issue labels
-- **Priority** - Priority level
-- **Assignee** - Assigned person
-
-## Example Output
-
-```csv
-Id,Name,In Progress,In Review,Verification,Done,...
-AGE-855,Fix bug,03/12/2025,,,04/12/2025,...
-CA-1603,New feature,21/11/2025,01/12/2025,,,...
-```
-
-Shows progression:
-- AGE-855: In Progress (03/12) → Done (04/12)
-- CA-1603: In Progress (21/11) → In Review (01/12) → still in review
-
-## Workflow Data Statistics
-
-From a real conversion:
-- **1,975 issues** fetched from Linear API
-- **1,306 issues (66%)** show progression through 2+ stages
-- **Average**: 2.6 workflow stages per completed issue
-
-Status population (vs CSV export):
-- In Progress: 885 issues (vs 14 from CSV - **63x more data**)
-- Verification: 579 issues (vs 6 from CSV - **96x more data**)
-- In Review: 71 issues (vs 4 from CSV - **17x more data**)
-
-## For Nave Analysis
-
-This data enables:
-- ✅ **Cycle Time Histograms** - Time between each status
-- ✅ **Flow Efficiency** - Identify where work gets stuck
-- ✅ **Bottleneck Analysis** - See slow stages
-- ✅ **True Timelines** - Real dates, not inferred
 
 ## Configuration
 
-Edit `config.yaml` to customize:
+Copy the example:
 
-```yaml
-# Linear API Key (required)
-linear_api_key: "lin_api_YOUR_KEY_HERE"
-
-# Date format
-date_format:
-  output: "%d/%m/%Y"  # Nave requires dd/MM/yyyy
-
-# Filters
-filters:
-  exclude_statuses: ["Duplicate"]
-  include_teams: []
-  created_after: ""  # YYYY-MM-DD
+```bash
+cp config.example.yaml config.yaml
 ```
 
-## Troubleshooting
+Set the API key in the environment (recommended):
 
-### API Rate Limits
-Linear API has rate limits. The converter fetches 100 issues per page with pagination. Large workspaces may take several minutes.
+```bash
+export LINEAR_API_KEY="lin_api_REPLACE_ME"
+```
 
-### Missing Status History
-Some older issues may not have complete status history. The converter will use the best available dates (Created, Started, Completed).
+Alternatively, put `linear_api_key` in `config.yaml`. The file is ignored by
+Git.
 
-### Column Order
-Columns are automatically ordered by workflow progression (left to right). This ensures Nave interprets the current status correctly.
+The full configuration is:
 
-## Technical Details
+```yaml
+linear_api_key: "lin_api_YOUR_KEY_HERE"
+timezone: "America/Chicago"
 
-### GraphQL Query
-The converter uses Linear's GraphQL API to fetch:
-- Issue metadata (title, team, assignee, etc.)
-- Current state
-- Complete status transition history
-- Timestamps for each transition
+filters:
+  include_statuses: []
+  exclude_statuses: ["Duplicate"]
+  include_teams: []
+  created_after: "" # YYYY-MM-DD
+  include_archived: false
 
-### Status Timeline Extraction
-For each issue, the converter:
-1. Parses the history to find all status transitions
-2. Records the date when each status was first entered
-3. Handles same-day transitions correctly
-4. Orders columns by workflow progression
+workflow:
+  blocked_statuses: ["Blocked"]
+  status_mappings:
+    "Selected For Dev": "Selected for Development"
+    "In Verification": "Verification"
+  state_order: []
 
-### Workflow Order
-Statuses are automatically ordered to match workflow progression:
-1. Early stages (Backlog, Todo)
-2. Selected for Development
-3. Active work (In Progress, In Review, Verification)
-4. Terminal states (Done, Canceled, Removed)
+network:
+  connect_timeout_seconds: 5
+  read_timeout_seconds: 60
+  retries: 4
+  backoff_factor: 0.5
+```
 
-## Sample Data
+### Filters
 
-A sample Nave-compatible CSV (`getnave.sample.csv`) is included showing the expected format.
+Filters are sent to Linear and checked again locally before export:
+
+- `include_statuses`: include only issues whose current state has one of these
+  exact names.
+- `exclude_statuses`: exclude issues whose current state has one of these exact
+  names.
+- `include_teams`: include only these exact Linear team names.
+- `created_after`: include issues created after this `YYYY-MM-DD` date.
+- `include_archived`: request archived Linear issues as well.
+
+The `--team` option overrides `filters.include_teams` for one run.
+
+### Workflow ordering
+
+By default, ordering is derived from Linear's team-specific state `type` and
+`position`. When multiple included teams impose contradictory orders, conversion
+stops because Nave accepts only one sequential workflow per CSV.
+
+Only statuses observed as a current or historical state on the matched issues
+become Nave columns. Use `workflow.status_mappings` to merge spelling or naming
+variants into one canonical column. Normalization also applies to `Current Status`
+and the reconstructed timeline; filters continue to use exact Linear names.
+
+In that case, either export each team separately or set `workflow.state_order` to
+the known non-blocked statuses in the desired Nave order:
+
+```yaml
+workflow:
+  blocked_statuses: ["Blocked"]
+  status_mappings:
+    "Selected For Dev": "Selected for Development"
+    "In Verification": "Verification"
+  state_order:
+    - Backlog
+    - Todo
+    - Selected for Development
+    - In Progress
+    - In Review
+    - Verification
+    - Done
+    - Canceled
+```
+
+The explicit list must include every observed status and cannot contain unknown
+names. Known but unused entries are ignored. This makes new or renamed Linear
+states fail visibly without retaining empty columns.
+
+### Blocked states
+
+Statuses in `workflow.blocked_statuses` are not sequential Nave workflow columns.
+They are converted to `Blocked Date Range` values:
+
+- Closed block: `[03/07/2026-04/07/2026]`
+- Open block: `[03/07/2026]`
+- Multiple blocks: `[03/07/2026-04/07/2026 | 06/07/2026-07/07/2026]`
+
+Returning from Blocked to the same active state does not reset that state's
+original entry date.
+
+### Reopened issues
+
+Nave's CSV has one date per workflow step, so it cannot represent a loop directly.
+For a transition such as:
+
+```text
+Todo -> In Progress -> Done -> In Progress
+```
+
+the converter removes `Done` from that row, keeps the earlier valid prefix, and
+sets `In Progress` to its latest entry date. The rightmost populated workflow
+column therefore matches the issue's current Linear state.
+
+## Usage
+
+Export all issues allowed by `config.yaml`:
+
+```bash
+python linear_api_to_nave.py nave_output.csv
+```
+
+Use another configuration:
+
+```bash
+python linear_api_to_nave.py nave_output.csv --config client.yaml
+```
+
+Export one team:
+
+```bash
+python linear_api_to_nave.py engineering.csv --team "Engineering"
+```
+
+Validate the local configuration without making a network request:
+
+```bash
+python linear_api_to_nave.py --validate-config
+```
+
+Check credentials or list the accessible teams:
+
+```bash
+python linear_api_to_nave.py --check-connection
+python linear_api_to_nave.py --list-teams
+```
+
+Fetch, transform, validate, and compare against an existing export without
+writing either the CSV or log:
+
+```bash
+python linear_api_to_nave.py nave_output.csv --dry-run
+```
+
+The output filename must end in `.csv`. A Markdown log is created beside it using
+the same stem, such as `nave_output_log.md`. Each export and dry run reports a
+change summary against the CSV already at that path.
+
+## Failure behavior
+
+The command exits nonzero if it cannot prove that the export is complete and
+Nave-compatible. This includes API/rate-limit errors, partial GraphQL responses,
+pagination failures, incompatible team workflows, invalid configuration, invalid
+dates, duplicate IDs, and files larger than Nave's limit.
+
+CSV output is written to a temporary file and atomically replaces the requested
+path only after all validation succeeds. The log is still written on failure.
+
+## Tests
+
+Run the standard-library regression suite:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+The suite covers pagination failure handling, GraphQL partial errors, filtering,
+initial status recovery, reopened issues, blocked ranges, workflow conflicts,
+timezone conversion, Nave column order, label formatting, safe output paths, and
+atomic failure behavior.
+
+## Notes on Linear history
+
+Linear may omit status changes made during the issue-creation window from the
+activity log. When no status transition exists, the converter uses Linear's
+state-specific timestamps (`completedAt`, `canceledAt`, or `startedAt`) and then
+`updatedAt`/`createdAt` as documented fallbacks. These are the best dates available
+from Linear, but they cannot reconstruct events that Linear never recorded.
 
 ## License
 
 MIT
-
-## Contributing
-
-Issues and pull requests welcome!
